@@ -1,0 +1,17 @@
+{
+  "id": "/os",
+  "name": "NOK OS",
+  "short_name": "NOK OS",
+  "description": "N.O.K Social workspace: client activity, calls, leads, proposals and content.",
+  "start_url": "/os",
+  "scope": "/os",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14213D",
+  "theme_color": "#14213D",
+  "icons": [
+    { "src": "/os-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/os-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/os-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

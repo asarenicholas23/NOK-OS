@@ -22,6 +22,47 @@ const BrandGuidePage = lazy(() => import("./components/BrandGuidePage").then(m =
 const AIChatbotPage = lazy(() => import("./components/AIChatbotPage").then(m => ({ default: m.AIChatbotPage })));
 const CreativeSandboxPage = lazy(() => import("./components/CreativeSandboxPage").then(m => ({ default: m.CreativeSandboxPage })));
 const CmsPage = lazy(() => import("./components/CmsPage").then(m => ({ default: m.CmsPage })));
+const MobileOsShell = lazy(() => import("./components/mobile/MobileOsShell"));
+
+// Phones get their own layout (bottom tabs, no side menu).
+const PHONE_QUERY = "(max-width: 767px)";
+function useIsPhone() {
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE_QUERY);
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
+// Lets "Add to Home Screen" install NOK OS as an app that opens at /os,
+// full screen. Added only while the OS is open, so the public site stays a site.
+function useInstallableApp() {
+  useEffect(() => {
+    const added: Element[] = [];
+    const add = (tag: string, attrs: Record<string, string>) => {
+      const el = document.createElement(tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+      document.head.appendChild(el);
+      added.push(el);
+    };
+    add("link", { rel: "manifest", href: "/os.webmanifest" });
+    add("meta", { name: "mobile-web-app-capable", content: "yes" });
+    add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+    add("meta", { name: "apple-mobile-web-app-title", content: "NOK OS" });
+    add("meta", { name: "apple-mobile-web-app-status-bar-style", content: "default" });
+    add("link", { rel: "apple-touch-icon", href: "/os-icon-192.png" });
+    const viewport = document.querySelector('meta[name="viewport"]');
+    const before = viewport?.getAttribute("content");
+    viewport?.setAttribute("content", "width=device-width, initial-scale=1.0, viewport-fit=cover");
+    return () => {
+      added.forEach((el) => el.remove());
+      if (viewport && before) viewport.setAttribute("content", before);
+    };
+  }, []);
+}
 
 // Loading Spinner Component for Suspense Fallback
 const PageLoadingFallback: React.FC = () => (
@@ -73,6 +114,7 @@ const OsAppShell: React.FC = () => {
     }
   };
   const meta = VIEW_META[activeView] || VIEW_META.dashboard;
+  const isPhone = useIsPhone();
 
   const renderActiveView = () => {
     switch (activeView) {
@@ -110,6 +152,14 @@ const OsAppShell: React.FC = () => {
     );
   }
 
+  if (isPhone) {
+    return (
+      <Suspense fallback={<PageLoadingFallback />}>
+        <MobileOsShell />
+      </Suspense>
+    );
+  }
+
   return (
     <div id="app-shell" className="fin-scope fin-page min-h-screen flex font-sans">
       <OsSidebar
@@ -140,6 +190,7 @@ const OsApp: React.FC = () => {
   // The admin edits live CMS data, so connect to it straight away.
   const { requestLiveData } = useCms();
   useEffect(requestLiveData, [requestLiveData]);
+  useInstallableApp();
   return (
     <BrandProvider>
       <OsAppShell />

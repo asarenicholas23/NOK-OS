@@ -1020,3 +1020,11 @@ html.site-public body ::selection {
   background-color: rgb(46 94 170 / 0.2);
   color: var(--color-site-ink);
 }
+
+/* Phone layout of NOK OS (src/components/mobile) */
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
