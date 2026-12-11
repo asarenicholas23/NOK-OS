@@ -1,12 +1,7 @@
 import { auth } from "./firebase";
 
-// Backend origin for our /api/* routes. Production builds default to the Render
-// service; override with VITE_API_URL at build time if that ever changes. Local
-// dev stays same-origin (empty), where `tsx server.ts` serves the SPA and API
-// together.
-const PROD_API_URL = "https://nok-os-api.onrender.com";
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || (import.meta.env.PROD ? PROD_API_URL : "");
+import { API_BASE_URL } from "./apiOrigin";
+export { API_BASE_URL };
 
 // Wraps fetch() for our own /api/* routes: prefixes the API host and attaches
 // the signed-in staff member's Firebase ID token so the server can verify the caller.

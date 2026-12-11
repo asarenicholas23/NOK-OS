@@ -134,6 +134,13 @@ service cloud.firestore {
     // staff can read it, nobody can change it from the app.
     match /mcpAuditLog/{id} { allow read: if isStaff(); }
 
+    // Staff notifications (new leads, bookings, client responses). Written only
+    // by the server (Admin SDK); staff can read them, mark them read, or delete them.
+    match /notifications/{id} {
+      allow read, delete: if isStaff();
+      allow update: if isStaff() && onlyKeysChanged(['read']) && request.resource.data.read is bool;
+    }
+
     // Deny everything else by default.
     match /{document=**} {
       allow read, write: if false;

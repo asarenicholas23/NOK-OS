@@ -179,6 +179,7 @@ export type { CreativeBrief, CreativeBriefV1, CreativeBriefV2, NewCreativeBrief 
 import type { Reviewable } from "./review";
 import type { Confidence } from "./insights";
 import type { CreativeBrief } from "./briefs";
+import { reportEvent } from "./reportEvent";
 
 export interface AnalyticsMetric {
   id: string;
@@ -712,6 +713,7 @@ export const recordShareLinkAction = async (
       lastActionAt: new Date().toISOString(),
       lastActionSummary: actionSummary
     });
+    reportEvent("calendar_review", linkId);
   } catch (err) {
     console.warn("Could not record share link action timestamp:", err);
   }

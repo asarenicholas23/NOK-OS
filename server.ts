@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import { proposalTotals, selectedLineItems } from "./src/data/cmsData";
 import { syncProposalToZoho, zohoConfigured } from "./zohoInvoice";
 import { mountMcp } from "./mcp/index";
+import { mountNotify, queueNotify, notifyChannels } from "./server/notify";
 import { generateV2Briefs, GenerationError, BRIEF_WRITING_RULES } from "./server/briefGeneration";
 import { loadBrandContext, compactAnalytics, brandBlock, HONESTY_RULES, ContextError, sanitizeInsights } from "./server/aiContext";
 import { knowledgePackPrompt } from "./src/lib/knowledgePack";
@@ -743,6 +744,14 @@ app.post("/api/proposals/view", proposalRateLimit(60), async (req, res) => {
     if (!versionSnap.exists) return res.status(404).json({ error: "not_found" });
 
     await ref.update({ lastViewedAt: new Date().toISOString() });
+    // Once per sent version: the first time the client opens what was sent.
+    queueNotify(adminDb, {
+      key: `proposal-view-${ref.id}-v${data.sentVersion}`,
+      kind: "proposal_view",
+      title: `${data.clientName || "A client"} opened your proposal`,
+      body: `${data.title || "Proposal"} (version ${data.sentVersion})`,
+      view: "cms",
+    });
 
     res.json({
       proposal: versionSnap.data(),
@@ -805,6 +814,16 @@ app.post("/api/proposals/comment", proposalRateLimit(10), async (req, res) => {
       status: nextStatus,
     });
     await batch.commit();
+
+    queueNotify(adminDb, {
+      key: `proposal-comment-${ref.id}-${commentRef.id}`,
+      kind: "proposal_comment",
+      title: requestChanges
+        ? `${comment.name} requested changes to their proposal`
+        : `${comment.name} commented on their proposal`,
+      body: [data.title || "Proposal", section ? `On: ${section}` : "", message.slice(0, 600)].filter(Boolean).join("\n"),
+      view: "cms",
+    });
 
     res.json({ comment: publicComment(commentRef.id, comment), status: nextStatus });
   } catch (error: any) {
@@ -935,6 +954,30 @@ async function recordPaystackPayment(reference: string): Promise<RecordResult> {
   });
 }
 
+// Tells staff about a payment recordPaystackPayment just recorded.
+async function notifyPayment(reference: string) {
+  const proposalId = reference.match(/^nok-(.+)-(?:deposit|balance)-\d+$/)?.[1];
+  if (!proposalId) return;
+  const ref = adminDb.collection("proposals").doc(proposalId);
+  const [prop, pay] = await Promise.all([ref.get(), ref.collection("payments").doc(reference).get()]);
+  const p = prop.data();
+  const pm = pay.data();
+  if (!p || !pm) return;
+  const kind = pm.kind === "balance" ? "balance" : "deposit";
+  queueNotify(adminDb, {
+    key: `payment-${reference}`,
+    kind: "payment",
+    title: `${p.clientName || "A client"} paid GHS ${Number(pm.amount || 0).toFixed(2)} (${kind})`,
+    body: [
+      p.title || "Proposal",
+      kind === "deposit" && !pm.duplicate ? "Proposal accepted: deposit received." : "",
+      pm.duplicate ? "Duplicate deposit: check whether a refund is due." : "",
+      p.paymentStatus === "paid_in_full" ? "Now paid in full." : `Paid so far: GHS ${Number(p.amountPaid || 0).toFixed(2)}`,
+    ].filter(Boolean).join("\n"),
+    view: "cms",
+  });
+}
+
 // Zoho sync runs after the response so a slow or failing Zoho never delays the
 // client's payment confirmation. Failures are saved on the proposal and can be
 // retried from the CMS.
@@ -1018,7 +1061,10 @@ app.post("/api/proposals/verify-payment", proposalRateLimit(20), async (req, res
       return res.status(404).json({ error: "not_found" });
     }
     const result = await recordPaystackPayment(reference);
-    if (result === "recorded") queueZohoSync(reference);
+    if (result === "recorded") {
+      queueZohoSync(reference);
+      notifyPayment(reference).catch((e) => console.error("[notify] payment:", e));
+    }
     res.json({ result });
   } catch (error: any) {
     console.error("Verify payment error:", error);
@@ -1042,7 +1088,10 @@ app.post("/api/paystack/webhook", async (req, res) => {
     try {
       const result = await recordPaystackPayment(reference);
       console.log(`[paystack] webhook ${reference}: ${result}`);
-      if (result === "recorded") queueZohoSync(reference);
+      if (result === "recorded") {
+        queueZohoSync(reference);
+        notifyPayment(reference).catch((e) => console.error("[notify] payment:", e));
+      }
     } catch (error) {
       console.error("[paystack] webhook processing failed:", error);
       return res.sendStatus(500); // Paystack retries
@@ -1057,6 +1106,11 @@ app.get("/api/health", (_req, res) => {
 
 // Remote MCP endpoint for the Claude custom connector (see mcp/).
 mountMcp(app, adminDb);
+
+// Staff notifications reported by the browser (leads, bookings, calendar reviews).
+mountNotify(app, adminDb, proposalRateLimit);
+const channels = notifyChannels();
+console.log(`[notify] outside channels: telegram ${channels.telegram ? "on" : "off"}, email ${channels.email ? "on" : "off"}`);
 
 // Vite dev server (local full-stack dev only). In production this server is
 // API-only — the static frontend is deployed separately to Firebase Hosting.

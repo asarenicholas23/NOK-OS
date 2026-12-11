@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Send, Loader2, CheckCircle2 } from "lucide-react";
 import { loadFirebase } from "../lib/loadFirebase";
+import { reportEvent } from "../lib/reportEvent";
 import { freeTools } from "../content/siteContent";
 
 const LEAD_EMAIL_STORAGE_KEY = "nok_lead_email";
@@ -46,7 +47,7 @@ export const ResourceCaptureForm: React.FC<ResourceCaptureFormProps> = ({
     try {
       // Firebase loads on submit, so the page itself doesn't download it.
       const [{ db }, { collection, addDoc, serverTimestamp }] = await Promise.all([loadFirebase(), import("firebase/firestore")]);
-      await addDoc(collection(db, "leads"), {
+      const leadRef = await addDoc(collection(db, "leads"), {
         name,
         email,
         businessName,
@@ -55,6 +56,7 @@ export const ResourceCaptureForm: React.FC<ResourceCaptureFormProps> = ({
         source: "resources-page",
         timestamp: serverTimestamp()
       });
+      reportEvent("lead", leadRef.id);
       try {
         localStorage.setItem(LEAD_EMAIL_STORAGE_KEY, email);
       } catch {

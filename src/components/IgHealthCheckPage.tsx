@@ -5,6 +5,7 @@ import { crumbs, freeTools, igHealthCheck as t } from "../content/siteContent";
 import { SEO } from "./SEO";
 import { ogImage } from "../lib/seo";
 import { Breadcrumbs, Container, H2, PageHero, Reveal, SiteShell } from "./site";
+import { reportEvent } from "../lib/reportEvent";
 
 const FEATURE_ICONS = [BarChart3, Link2, LayoutGrid];
 
@@ -31,7 +32,7 @@ const Waitlist: React.FC = () => {
     try {
       // Firebase loads on submit, so the page itself doesn't download it.
       const [{ db }, { collection, addDoc, serverTimestamp }] = await Promise.all([loadFirebase(), import("firebase/firestore")]);
-      await addDoc(collection(db, "leads"), {
+      const leadRef = await addDoc(collection(db, "leads"), {
         name: "",
         email: email.trim(),
         businessName: `@${cleanHandle}`,
@@ -41,6 +42,7 @@ const Waitlist: React.FC = () => {
         source: "ig-health-check-waitlist",
         timestamp: serverTimestamp(),
       });
+      reportEvent("lead", leadRef.id);
       setDone(true);
     } catch (err) {
       console.error("Failed to join waitlist:", err);

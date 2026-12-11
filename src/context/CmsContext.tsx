@@ -11,6 +11,7 @@ import {
   INITIAL_CLIENT_BRANDS
 } from "../data/cmsData";
 import { loadFirebase, whenIdle } from "../lib/loadFirebase";
+import { reportEvent } from "../lib/reportEvent";
 import { brand, contact, home } from "../content/siteContent";
 import { SERVICE_PACKAGES } from "../content/services";
 
@@ -229,6 +230,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       batch.set(doc(db, "discoverySlots", req.slotStart), { start: req.slotStart, requestId: id });
     }
     await batch.commit();
+    reportEvent("booking", id);
   };
 
   // A client staff add by hand (met offline, referred, etc.), with no booked call.

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Menu, Search, Sun, Moon, Bell, LogOut, ChevronDown, Building, Trash2, Volume2 } from "lucide-react";
+import { Menu, Search, Sun, Moon, Bell, LogOut, ChevronDown, Building, Trash2, Inbox, CalendarCheck, FileText, MessageSquare, Wallet, Eye, BellRing, X } from "lucide-react";
+import { useClientActivity, type ClientActivity } from "../lib/useClientActivity";
 import { useBrand } from "../context/BrandContext";
 import { OS_NAV } from "./OsSidebar";
 
@@ -7,6 +8,26 @@ interface OsTopBarProps {
   title: string;
   onMenu: () => void; // toggles the desktop rail / opens the mobile drawer
   onNavigate: (view: string) => void;
+}
+
+const ACTIVITY_ICON: Record<ClientActivity["kind"], React.ComponentType<{ className?: string }>> = {
+  lead: Inbox,
+  booking: CalendarCheck,
+  calendar_review: CalendarCheck,
+  proposal_view: Eye,
+  proposal_comment: MessageSquare,
+  payment: Wallet,
+};
+
+// "2026-12-11T14:30:00.000Z" → "5m ago" / "3h ago" / "11 Dec"
+function timeAgo(iso: string) {
+  const ms = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  const min = Math.floor(ms / 60000);
+  if (min < 1) return "now";
+  if (min < 60) return `${min}m ago`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)}h ago`;
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 const ALL_VIEWS = OS_NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.group })));
@@ -28,6 +49,7 @@ export const OsTopBar: React.FC<OsTopBarProps> = ({ title, onMenu, onNavigate })
   } = useBrand();
 
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState<"clients" | "system">("clients");
   const [brandOpen, setBrandOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -56,7 +78,9 @@ export const OsTopBar: React.FC<OsTopBarProps> = ({ title, onMenu, onNavigate })
     setSearchOpen(false);
   };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const activity = useClientActivity(!!user);
+  const systemUnread = notifications.filter((n) => !n.read).length;
+  const unreadCount = activity.unread + systemUnread;
   const email: string = user?.email || "";
   const initials = (user?.displayName || email || "NO")
     .split(/[\s@._-]+/)
@@ -186,8 +210,8 @@ export const OsTopBar: React.FC<OsTopBarProps> = ({ title, onMenu, onNavigate })
             id="notification-bell-trigger"
             onClick={() => setNotifOpen(!notifOpen)}
             className="fin-iconbtn w-9 h-9 relative"
-            title="System alerts"
-            aria-label="System alerts"
+            title="Notifications"
+            aria-label="Notifications"
           >
             <Bell className="w-[18px] h-[18px]" />
             {unreadCount > 0 && (
@@ -199,18 +223,30 @@ export const OsTopBar: React.FC<OsTopBarProps> = ({ title, onMenu, onNavigate })
           {notifOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />
-              <div className="absolute right-0 mt-2 w-80 fin-card p-3 z-50">
-                <div className="px-1 pb-2 mb-2 flex items-center justify-between border-b border-[var(--fin-line)] text-xs font-semibold">
-                  <span className="flex items-center text-[var(--fin-accent-text)]">
-                    <Volume2 className="w-3.5 h-3.5 mr-1.5" />
-                    System alerts
-                  </span>
-                  {notifications.length > 0 && (
+              <div className="absolute right-0 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] fin-card p-3 z-50">
+                <div className="flex items-center gap-1 pb-2 mb-2 border-b border-[var(--fin-line)] text-xs font-semibold">
+                  {([
+                    ["clients", "Clients", activity.unread],
+                    ["system", "System", systemUnread],
+                  ] as const).map(([id, label, count]) => (
                     <button
-                      onClick={() => {
-                        clearAllNotifications();
-                        setNotifOpen(false);
-                      }}
+                      key={id}
+                      onClick={() => setNotifTab(id)}
+                      className={`px-2.5 py-1 rounded-full cursor-pointer ${notifTab === id ? "fin-badge-accent" : "text-[var(--fin-sub)]"}`}
+                    >
+                      {label}
+                      {count > 0 && <span className="ml-1 text-[10px]">({count})</span>}
+                    </button>
+                  ))}
+                  <span className="ml-auto" />
+                  {notifTab === "clients" && activity.unread > 0 && (
+                    <button onClick={() => activity.markAllRead()} className="text-[11px] text-[var(--fin-accent-text)] hover:underline cursor-pointer">
+                      Mark all read
+                    </button>
+                  )}
+                  {notifTab === "system" && notifications.length > 0 && (
+                    <button
+                      onClick={() => clearAllNotifications()}
                       className="text-[var(--fin-down)] flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -218,6 +254,63 @@ export const OsTopBar: React.FC<OsTopBarProps> = ({ title, onMenu, onNavigate })
                     </button>
                   )}
                 </div>
+
+                {notifTab === "clients" && (
+                  <>
+                    {activity.permission === "default" && (
+                      <button
+                        onClick={() => activity.requestPermission()}
+                        className="w-full mb-2 p-2 rounded-lg fin-inset text-[11px] text-left flex items-center gap-2 cursor-pointer"
+                      >
+                        <BellRing className="w-3.5 h-3.5 text-[var(--fin-accent-text)] shrink-0" />
+                        <span className="text-[var(--fin-sub)]">
+                          <span className="font-semibold text-[var(--fin-ink)]">Turn on desktop alerts</span> to get a pop-up while NOK OS is open.
+                        </span>
+                      </button>
+                    )}
+                    <div className="max-h-80 overflow-y-auto space-y-2 fin-scrollbar">
+                      {activity.items.map((n) => {
+                        const Icon = ACTIVITY_ICON[n.kind] || FileText;
+                        return (
+                          <div key={n.id} className={`group relative p-2.5 rounded-lg text-xs fin-inset ${n.read ? "opacity-60" : ""}`}>
+                            <button
+                              onClick={() => {
+                                if (!n.read) activity.markRead(n.id);
+                                if (n.view) onNavigate(n.view);
+                                setNotifOpen(false);
+                              }}
+                              className="w-full text-left flex gap-2.5 cursor-pointer"
+                            >
+                              <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[var(--fin-accent-text)]" />
+                              <span className="min-w-0 flex-1">
+                                <span className="font-semibold text-[var(--fin-ink)] flex justify-between gap-2 pr-4">
+                                  <span>{n.title}</span>
+                                  <span className="text-[10px] font-normal text-[var(--fin-faint)] shrink-0">{timeAgo(n.createdAt)}</span>
+                                </span>
+                                <span className="block text-[var(--fin-sub)] text-[11px] mt-0.5 leading-relaxed whitespace-pre-line line-clamp-4">{n.body}</span>
+                              </span>
+                            </button>
+                            <button
+                              onClick={() => activity.remove(n.id)}
+                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-[var(--fin-faint)] hover:text-[var(--fin-down)] cursor-pointer"
+                              aria-label="Delete notification"
+                              title="Delete"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                      {activity.items.length === 0 && (
+                        <div className="p-6 text-center text-[var(--fin-faint)] text-xs">
+                          New leads, bookings and client responses will show up here.
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {notifTab === "system" && (
                 <div className="max-h-72 overflow-y-auto space-y-2 fin-scrollbar">
                   {notifications.map((notif) => (
                     <div key={notif.id} className={`p-2.5 rounded-lg text-xs fin-inset ${notif.read ? "opacity-60" : ""}`}>
@@ -240,6 +333,7 @@ export const OsTopBar: React.FC<OsTopBarProps> = ({ title, onMenu, onNavigate })
                     <div className="p-6 text-center text-[var(--fin-faint)] text-xs">No system alerts</div>
                   )}
                 </div>
+                )}
               </div>
             </>
           )}
