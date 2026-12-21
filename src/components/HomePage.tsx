@@ -191,7 +191,7 @@ const CaseStudy: React.FC = () => {
 
 const HomeContent: React.FC = () => {
   const { services, callAvailability } = useCms();
-  const { openBooking } = useBooking();
+  const { openCall } = useBooking();
   const faqItems = home.faq.items(services, DEFAULT_DEPOSIT_PERCENT);
 
   return (
@@ -252,7 +252,7 @@ const HomeContent: React.FC = () => {
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 {home.faq.asideWhatsapp}
               </PillButton>
-              <PillButton variant="soft" onClick={() => openBooking()} className="bg-site-paper! hover:bg-[#ece6d8]!">
+              <PillButton variant="soft" onClick={() => openCall()} className="bg-site-paper! hover:bg-[#ece6d8]!">
                 {home.faq.asideBook}
               </PillButton>
             </div>

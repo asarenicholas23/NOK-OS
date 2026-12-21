@@ -167,7 +167,6 @@ const PriceCard: React.FC = () => {
 
 const WebsitesContent: React.FC = () => {
   const { services, callAvailability } = useCms();
-  const buildTitle = services.find((s) => s.category === "website")?.title;
 
   return (
     <>
@@ -190,7 +189,6 @@ const WebsitesContent: React.FC = () => {
         title={pb.title}
         subtitle={pb.subtitle}
         primaryCta={pb.primaryCta}
-        serviceTitle={buildTitle}
         secondaryCta={pb.secondaryCta}
         secondaryHref="#builds"
       />
@@ -252,7 +250,7 @@ const WebsitesContent: React.FC = () => {
         </Container>
       </section>
 
-      <CtaBlock title={pb.cta.title} body={pb.cta.body(callAvailability.slotMinutes)} button={pb.cta.button} serviceTitle={buildTitle} />
+      <CtaBlock title={pb.cta.title} body={pb.cta.body(callAvailability.slotMinutes)} button={pb.cta.button} />
     </>
   );
 };

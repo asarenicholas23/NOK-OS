@@ -8,13 +8,17 @@ import { SiteFooter } from "./SiteFooter";
 
 const DiscoveryModal = lazy(() => import("../DiscoveryModal"));
 const SignupModal = lazy(() => import("../SignupModal"));
+const GetStartedModal = lazy(() => import("../GetStartedModal"));
 
 interface BookingContextValue {
   /**
-   * Opens the discovery-call form, optionally preselecting a service package by
-   * title. A package visitors sign up for directly opens the sign-up form instead.
+   * With no package: opens the "Get started" chooser (one-time services or a
+   * discovery call). With a package title: opens its sign-up form if visitors
+   * sign up for it directly, otherwise the discovery-call form preselecting it.
    */
   openBooking: (serviceTitle?: string) => void;
+  /** Opens the discovery-call form directly, optionally preselecting a package. */
+  openCall: (serviceTitle?: string) => void;
   /** Opens the direct sign-up form for a package (by id or title). */
   openSignup: (packageIdOrTitle: string) => void;
 }
@@ -68,6 +72,7 @@ export const SiteShell: React.FC<SiteShellProps> = ({ children, bare = false }) 
   const [bookingOpen, setBookingOpen] = useState(false);
   const [serviceTier, setServiceTier] = useState("");
   const [signupId, setSignupId] = useState<string | null>(null);
+  const [chooserOpen, setChooserOpen] = useState(false);
   // The booking form only offers packages that start with a discovery call.
   const callServices = useMemo(() => services.filter((s) => !isDirectSignup(s)), [services]);
   const signupPkg = signupId ? services.find((s) => s.id === signupId) : undefined;
@@ -80,8 +85,19 @@ export const SiteShell: React.FC<SiteShellProps> = ({ children, bare = false }) 
     [services],
   );
 
+  const openCall = useCallback((serviceTitle?: string) => {
+    setChooserOpen(false);
+    setSignupId(null);
+    setServiceTier(serviceTitle ?? "");
+    setBookingOpen(true);
+  }, []);
+
   const openBooking = useCallback(
     (serviceTitle?: string) => {
+      if (!serviceTitle) {
+        setChooserOpen(true);
+        return;
+      }
       const direct = serviceTitle && services.find((s) => s.title === serviceTitle && isDirectSignup(s));
       if (direct) {
         setSignupId(direct.id);
@@ -95,7 +111,7 @@ export const SiteShell: React.FC<SiteShellProps> = ({ children, bare = false }) 
 
   return (
     <MotionConfig reducedMotion="user">
-      <BookingContext.Provider value={{ openBooking, openSignup }}>
+      <BookingContext.Provider value={{ openBooking, openCall, openSignup }}>
         <div className="min-h-screen bg-site-paper font-site text-site-graphite antialiased selection:bg-site-amber/40">
           {!bare && <SiteNavbar />}
           <main id="main">{children}</main>
@@ -109,6 +125,20 @@ export const SiteShell: React.FC<SiteShellProps> = ({ children, bare = false }) 
               onClose={() => setBookingOpen(false)}
               serviceTier={serviceTier}
               services={callServices}
+            />
+          </Suspense>
+        )}
+
+        {chooserOpen && (
+          <Suspense fallback={null}>
+            <GetStartedModal
+              packages={services.filter(isDirectSignup)}
+              onClose={() => setChooserOpen(false)}
+              onSignup={(id) => {
+                setChooserOpen(false);
+                setSignupId(id);
+              }}
+              onBookCall={() => openCall()}
             />
           </Suspense>
         )}

@@ -32,7 +32,7 @@ export const nav = {
     { label: "About", to: "/about" },
     { label: "Blog", to: "/blog" },
   ],
-  bookCall: "Book a call",
+  bookCall: "Get started",
   openMenu: "Open menu",
   closeMenu: "Close menu",
 };
@@ -117,7 +117,23 @@ export const signup = {
   callInstead: "Not sure it's right for you? Book a free call",
 };
 
-/** Discovery-call booking form (the pop-up behind every "Book a call" button). */
+/** The chooser behind every general "Get started" button. */
+export const getStarted = {
+  close: "Close",
+  // DRAFT
+  title: "How would you like to start?",
+  oneTimeTitle: "Start today",
+  // DRAFT
+  oneTimeBody: (deposit: number) => `Fixed-price, one-time services. Sign up and pay the ${deposit}% deposit online. No call needed.`,
+  choose: "Choose",
+  callTitle: "Need something bigger?",
+  // DRAFT
+  callBody: (minutes: number) =>
+    `Monthly marketing, ad campaigns and websites start with a free ${minutes}-minute discovery call, then a proposal priced for your business.`,
+  callButton: "Book a free discovery call",
+};
+
+/** Discovery-call booking form (opened from the "Get started" chooser and call-only buttons). */
 export const booking = {
   close: "Close",
   title: "Book a discovery call",
@@ -187,7 +203,7 @@ export const home = {
     // DRAFT
     subtitle:
       "We plan your content, run your ads and build the website behind them. More people find you, and more of them pay.",
-    primaryCta: "Book a discovery call",
+    primaryCta: "Get started",
     secondaryCta: "See our work",
     /**
      * Real figures only. Source: owner, 22 Oct 2026 (Standout Clothing).
@@ -358,8 +374,9 @@ export const home = {
     // DRAFT
     title: "Let's talk about your business",
     /** DRAFT. `minutes` is the call length from the booking settings. */
-    body: (minutes: number) => `A free ${minutes}-minute call. You'll leave with a clear next step, whether you hire us or not.`,
-    button: "Book a discovery call",
+    // DRAFT
+    body: (minutes: number) => `Start a one-time service today, or book a free ${minutes}-minute call. You'll leave with a clear next step, whether you hire us or not.`,
+    button: "Get started",
   },
 };
 
@@ -423,7 +440,7 @@ export const marketingPage = {
   title: "Content and campaigns planned around your real numbers",
   // DRAFT
   subtitle: "We plan your content, run your campaigns and report on what's working, so every month's plan is better than the last.",
-  primaryCta: "Book a discovery call",
+  primaryCta: "Get started",
   secondaryCta: "See the four stages",
   problem: {
     // DRAFT
@@ -477,8 +494,8 @@ export const marketingPage = {
   cta: {
     // DRAFT
     title: "Let's look at your numbers together",
-    body: (minutes: number) => `A free ${minutes}-minute call. Bring your page and we'll show you what we'd change first.`,
-    button: "Book a discovery call",
+    body: (minutes: number) => `Get your brand or shop set up today, or book a free ${minutes}-minute call and bring your page: we'll show you what we'd change first.`,
+    button: "Get started",
   },
 };
 
@@ -496,7 +513,7 @@ export const websitesPage = {
   title: "A website at the heart of your business",
   // DRAFT
   subtitle: "Stop losing customers in your DMs. We build websites that take bookings, orders and payments, and show you who your customers are. Not ready for a full site? Start with a business toolkit.",
-  primaryCta: "Book a discovery call",
+  primaryCta: "Get started",
   secondaryCta: "See our builds",
   problem: {
     // DRAFT
@@ -618,8 +635,8 @@ export const websitesPage = {
   cta: {
     // DRAFT
     title: "Tell us how orders come in today",
-    body: (minutes: number) => `A free ${minutes}-minute call. We'll map out what to build first and what it would cost.`,
-    button: "Book a discovery call",
+    body: (minutes: number) => `Start with the business toolkit today, or book a free ${minutes}-minute call and we'll map out what to build first and what it would cost.`,
+    button: "Get started",
   },
 };
 
@@ -721,8 +738,9 @@ export const about = {
   cta: {
     // DRAFT
     title: "Let's talk about your business",
-    body: (minutes: number) => `A free ${minutes}-minute call. You'll leave with a clear next step, whether you hire us or not.`,
-    button: "Book a discovery call",
+    // DRAFT
+    body: (minutes: number) => `Start a one-time service today, or book a free ${minutes}-minute call. You'll leave with a clear next step, whether you hire us or not.`,
+    button: "Get started",
   },
 };
 
@@ -785,7 +803,7 @@ export const blog = {
       button: "See our services",
       to: "/services",
     },
-    book: "Book a discovery call",
+    book: "Get started",
   },
 };
 

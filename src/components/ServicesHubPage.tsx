@@ -5,7 +5,7 @@ import { ogImage } from "../lib/seo";
 import { Breadcrumbs, Container, PageHero, PillButton, Reveal, ServiceLineCards, SiteShell, useBooking } from "./site";
 
 const NotSure: React.FC = () => {
-  const { openBooking } = useBooking();
+  const { openCall } = useBooking();
   const n = servicesHub.notSure;
   return (
     <Container className="mt-6">
@@ -14,7 +14,7 @@ const NotSure: React.FC = () => {
           <h2 className="text-2xl font-semibold text-site-ink">{n.title}</h2>
           <p className="mt-1 max-w-[560px] text-base leading-normal text-site-slate">{n.body}</p>
         </div>
-        <PillButton variant="dark" size="lg" onClick={() => openBooking()}>
+        <PillButton variant="dark" size="lg" onClick={() => openCall()}>
           {n.button}
         </PillButton>
       </Reveal>
