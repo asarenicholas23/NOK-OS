@@ -10,6 +10,7 @@
  * Service packages and prices are in `./services.ts`.
  */
 import type { ServicePackage } from "../data/cmsData";
+import { TOOLKIT_CARE_PLAN, formatGhs } from "./services";
 import type { FAQItem } from "../lib/seo";
 import type { Testimonial } from "../components/site/TestimonialSlot";
 
@@ -82,6 +83,38 @@ export const flows = {
     from: { title: "Form filled in", detail: "New customer enquiry" },
     to: { title: "Saved to your sheet", detail: "Follow-up reminder set" },
   },
+};
+
+/** Direct sign-up form, for packages that don't need a discovery call (start: "signup"). */
+export const signup = {
+  close: "Close",
+  title: (pkg: string) => `Get started with ${pkg}`,
+  // DRAFT
+  intro: (deposit: number) =>
+    `No call needed. Send your details, check your order, and pay the ${deposit}% deposit with MoMo or card. Then we get in touch to start.`,
+  priceLabel: "Price",
+  depositLabel: (deposit: number) => `Deposit today (${deposit}%)`,
+  nameLabel: "Your full name",
+  namePlaceholder: "e.g. Ama Osei",
+  emailLabel: "Email address",
+  emailPlaceholder: "e.g. ama@brand.com",
+  phoneLabel: "WhatsApp number",
+  phonePlaceholder: "e.g. 024 123 4567",
+  businessLabel: "Business or brand name",
+  businessPlaceholder: "e.g. Osu Vintage Kicks",
+  notesLabel: "Anything we should know? (optional)",
+  // DRAFT
+  notesPlaceholder: "What you sell, the tools you use now, what you'd like sorted first…",
+  required: "required",
+  submit: "Continue to payment",
+  submitting: "Setting up your order…",
+  errors: {
+    invalid: "Please check your details: we need your name, business, a valid email and a WhatsApp number.",
+    unavailable: "Online payment isn't available right now. Message us on WhatsApp and we'll get you started.",
+    failed: "We couldn't set up your order. Please check your connection and try again, or message us on WhatsApp.",
+  },
+  whatsappInstead: "Prefer WhatsApp? Message us instead",
+  callInstead: "Not sure it's right for you? Book a free call",
 };
 
 /** Discovery-call booking form (the pop-up behind every "Book a call" button). */
@@ -278,13 +311,15 @@ export const home = {
      * in sync. Questions waiting for answers are in `faqSlots` below.
      */
     items: (services: ServicePackage[], depositPercent: number): FAQItem[] => {
-      const social = services.filter((s) => s.category !== "website");
+      const social = services.filter((s) => s.category === "social");
       const builds = services.filter((s) => s.category === "website");
+      const toolkit = services.filter((s) => s.category === "toolkit");
       const list = (l: ServicePackage[]) => l.map((s) => `${s.title} (${s.ghsPrice}, ${s.period.toLowerCase()})`).join("; ");
       return [
         {
           question: "What do your services cost?",
-          answer: `Content and campaigns: ${list(social)}. Websites: ${list(builds)}. You get an exact price in a proposal after a free discovery call.`,
+          // DRAFT
+          answer: `Content and campaigns: ${list(social)}. Websites: ${list(builds)}. Business toolkit: ${list(toolkit)}. Setup packages and the toolkit have fixed prices you can sign up for directly; monthly marketing, ad campaigns and websites get an exact price in a proposal after a free discovery call.`,
         },
         {
           question: "Do you do one-off projects, or only monthly work?",
@@ -308,7 +343,7 @@ export const home = {
         },
         {
           question: "How do I get started?",
-          answer: `Book a free discovery call on this page, or message us on WhatsApp at ${contact.whatsapp}. After the call we send a proposal with a plan and price. Paying a ${depositPercent}% deposit accepts it and starts the work.`,
+          answer: faqBook(depositPercent),
         },
         {
           question: "Can I pay in instalments?",
@@ -346,8 +381,9 @@ export const brandDisplayName = (b: { slug: string; name: string }) =>
 /* Services pages                                                      */
 /* ------------------------------------------------------------------ */
 
+// DRAFT
 const faqBook = (deposit: number) =>
-  `Book a free discovery call, or message us on WhatsApp at ${contact.whatsapp}. After the call we send a proposal with a plan and price. Paying a ${deposit}% deposit accepts it and starts the work.`;
+  `Brand setup, Shop & Google setup and the business toolkit have fixed prices: press "Get started", send your details and pay the ${deposit}% deposit to begin. For monthly marketing, ad campaigns and websites, book a free discovery call or message us on WhatsApp at ${contact.whatsapp}. After the call we send a proposal with a plan and price, and paying the ${deposit}% deposit accepts it.`;
 
 /** Breadcrumb labels for inner pages. */
 export const crumbs = {
@@ -400,6 +436,8 @@ export const marketingPage = {
     mostPicked: "Most picked",
     label: (n: number) => `Stage ${String(n).padStart(2, "0")}`,
     discuss: (title: string) => `Talk about ${title}`,
+    /** Button on packages visitors sign up for directly (no call needed). */
+    getStarted: "Get started",
   },
   report: {
     // DRAFT
@@ -419,7 +457,7 @@ export const marketingPage = {
     // DRAFT: keyword subheading
     title: "Choosing a digital marketing agency in Ghana: your questions",
     items: (services: ServicePackage[], deposit: number): FAQItem[] => {
-      const social = services.filter((s) => s.category !== "website");
+      const social = services.filter((s) => s.category === "social");
       return [
         {
           question: "How much does your marketing cost?",
@@ -507,18 +545,16 @@ export const websitesPage = {
       title: "An affordable first step",
       // DRAFT
       summary: "Not ready for a full website yet? We automate some of your tasks and start capturing your customer data, using tools that fit your business and budget.",
-      // DRAFT
+      // DRAFT. The automations come from the toolkit package in services.ts.
       points: [
-        "Built with tools like Google Sheets, Forms and Apps Script, or no-code tools",
-        "Takes repetitive tasks off your hands",
-        "Starts collecting your customer data now",
-        "Move up to a full website later and keep your data",
+        "Automations included:",
       ],
       // DRAFT
-      bestFor: "Example: our Leads Management Tracker. A first step, not a lesser product.",
+      bestFor: "Built on Google Sheets, email, SMS and Paystack. Yours to keep, and it moves with you to a full website later.",
+      button: "Get started",
     },
     // DRAFT
-    note: "Not sure which you need? We'll work it out with you on the discovery call.",
+    note: "Not sure which you need? Book a free call and we'll work it out with you.",
   },
 
   work: {
@@ -533,7 +569,7 @@ export const websitesPage = {
     stepLabel: "Step",
     // Carried over from the current website-builds page.
     items: (deposit: number) => [
-      { title: "Free discovery call", desc: "We learn what your business needs and what your website or toolkit has to do." },
+      { title: "Free discovery call", desc: "We learn what your business needs and what your website has to do." },
       { title: "Tailored proposal", desc: "You get a build plan and price, and we adjust it with you until it's right." },
       { title: `${deposit}% deposit to start`, desc: "Paying the deposit accepts the proposal and books your build in." },
       { title: "Build and review", desc: "We build in phases and you review each one along the way." },
@@ -551,14 +587,17 @@ export const websitesPage = {
     title: "Questions about builds",
     items: (services: ServicePackage[], deposit: number): FAQItem[] => {
       const build = services.find((s) => s.category === "website");
+      const toolkit = services.find((s) => s.category === "toolkit");
       return [
         {
           question: "What's the difference between a website and a business toolkit?",
-          answer: "A website is the heart of your business online. It can take bookings, orders and payments with MoMo and card, send automatic email and SMS updates, and collect data on who your customers are. A business toolkit is the affordable first step: we automate some of your tasks and start capturing customer data with tools like Google Sheets, Forms and Apps Script. You can move up to a full website later and keep your data.",
+          // DRAFT
+          answer: "A website is the heart of your business online. It can take bookings, orders and payments with MoMo and card, send automatic email and SMS updates, and collect data on who your customers are. The business toolkit is the affordable first step: five automations that catch every enquiry, answer common questions, take bookings with reminders, chase unpaid invoices and ask for reviews, built on Google Sheets, email, SMS and Paystack. You can move up to a full website later and keep your data.",
         },
         {
           question: "How much does a website or business toolkit cost?",
-          answer: `Websites start from ${build?.ghsPrice.replace("+", "") ?? "GH₵ 3,500"}. Business toolkits cost less. Both are priced per project after a free discovery call.`,
+          // DRAFT
+          answer: `Websites start from ${build?.ghsPrice.replace("+", "") ?? "GH₵ 3,500"} and are priced per project after a free discovery call. The business toolkit automations are ${toolkit?.ghsPrice ?? "GH₵ 1,750"} one-off, with an optional care plan at ${formatGhs(TOOLKIT_CARE_PLAN.price)} a month, and you can sign up directly.`,
         },
         {
           question: "How does payment work?",

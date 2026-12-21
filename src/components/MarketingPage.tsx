@@ -1,7 +1,7 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { useCms } from "../context/CmsContext";
-import { DEFAULT_DEPOSIT_PERCENT, ServicePackage } from "../data/cmsData";
+import { DEFAULT_DEPOSIT_PERCENT, ServicePackage, isDirectSignup } from "../data/cmsData";
 import { clientTestimonials, crumbs, marketingPage as dd, servicePageTestimonial } from "../content/siteContent";
 import { SEO } from "./SEO";
 import { buildServiceJsonLd, ogImage } from "../lib/seo";
@@ -55,7 +55,7 @@ const StageCard: React.FC<{ s: ServicePackage; n: number }> = ({ s, n }) => {
           onClick={() => openBooking(s.title)}
           className={s.featured ? "focus-visible:ring-offset-site-ink" : "bg-site-paper! hover:bg-[#ece6d8]!"}
         >
-          {dd.stages.discuss(s.title)}
+          {isDirectSignup(s) ? dd.stages.getStarted : dd.stages.discuss(s.title)}
         </PillButton>
       </div>
     </article>
@@ -70,7 +70,7 @@ export const MarketingPage: React.FC = () => (
 
 const MarketingContent: React.FC = () => {
   const { services, callAvailability } = useCms();
-  const stages = services.filter((s) => s.category !== "website");
+  const stages = services.filter((s) => s.category === "social");
 
   return (
     <>
@@ -80,7 +80,7 @@ const MarketingContent: React.FC = () => {
           name: "Marketing",
           description: dd.seo.description,
           path: "/services/marketing",
-          packages: services.filter((s) => s.category !== "website"),
+          packages: services.filter((s) => s.category === "social"),
         })}
       />
       <Breadcrumbs

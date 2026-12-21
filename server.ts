@@ -7,7 +7,8 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import dotenv from "dotenv";
 import crypto from "node:crypto";
-import { proposalTotals, selectedLineItems } from "./src/data/cmsData";
+import { proposalTotals, selectedLineItems, DEFAULT_DEPOSIT_PERCENT, DEFAULT_PROPOSAL_TERMS } from "./src/data/cmsData";
+import { SERVICE_PACKAGES } from "./src/content/services";
 import { syncProposalToZoho, zohoConfigured } from "./zohoInvoice";
 import { mountMcp } from "./mcp/index";
 import { mountNotify, queueNotify, notifyChannels } from "./server/notify";
@@ -1047,6 +1048,104 @@ app.post("/api/proposals/pay", proposalRateLimit(10), async (req, res) => {
   } catch (error: any) {
     console.error("Proposal pay error:", error);
     res.status(500).json({ error: "Failed to start payment." });
+  }
+});
+
+// ── Direct sign-up ──────────────────────────────────────────────────────────
+// Packages that are the same for every brand (start: "signup") skip the
+// discovery call. The visitor's details become a lead plus a ready-to-pay
+// proposal for that package, and the visitor lands on its /proposal/:token
+// page, where the usual Paystack deposit flow confirms the order.
+
+const SIGNUP_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SIGNUP_VALID_DAYS = 14;
+
+app.post("/api/signup", proposalRateLimit(5), async (req, res) => {
+  try {
+    const b = req.body || {};
+    const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const pkg = SERVICE_PACKAGES.find((p) => p.id === b.packageId && p.start === "signup");
+    if (!pkg) return res.status(400).json({ error: "unknown_package" });
+    const name = str(b.name, 120);
+    const email = str(b.email, 200).toLowerCase();
+    const businessName = str(b.businessName, 160);
+    const phone = str(b.phone, 40);
+    const notes = str(b.notes, 1500);
+    if (!name || !businessName || !SIGNUP_EMAIL_RE.test(email) || phone.replace(/\D/g, "").length < 9) {
+      return res.status(400).json({ error: "invalid_details" });
+    }
+    // Without payments the visitor would land on a proposal they can't pay.
+    if (!PAYSTACK_SECRET_KEY) return res.status(503).json({ error: "payments_unavailable" });
+
+    const now = new Date();
+    const iso = now.toISOString();
+    const requestId = `signup-${now.getTime()}-${crypto.randomBytes(3).toString("hex")}`;
+    const proposalRef = adminDb.collection("proposals").doc();
+    const token = crypto.randomBytes(16).toString("hex");
+    // What the client sees (the frozen version 1). The visitor's own notes stay
+    // on the lead, never in the proposal text.
+    const content = {
+      title: `${pkg.title} for ${businessName}`,
+      clientName: name,
+      businessName,
+      overview: `${pkg.desc}\n\n**What's included**\n\n${pkg.features.map((f) => `- ${f}`).join("\n")}`,
+      phases: [],
+      lineItems: [{ id: "package", title: pkg.title, description: pkg.desc, amount: pkg.price.min, required: true }],
+      depositPercent: DEFAULT_DEPOSIT_PERCENT,
+      terms: DEFAULT_PROPOSAL_TERMS,
+      validUntil: new Date(now.getTime() + SIGNUP_VALID_DAYS * 86_400_000).toISOString().slice(0, 10),
+      version: 1,
+    };
+
+    const batch = adminDb.batch();
+    batch.set(adminDb.collection("discoveryRequests").doc(requestId), {
+      name,
+      email,
+      businessName,
+      serviceTier: pkg.title,
+      phone,
+      ...(notes ? { notes } : {}),
+      source: "signup",
+      status: "New",
+      createdAt: iso,
+    });
+    batch.set(proposalRef, {
+      ...content,
+      id: proposalRef.id,
+      token,
+      requestId,
+      clientEmail: email,
+      serviceTier: pkg.title,
+      isWebsiteBuild: false,
+      source: "signup",
+      status: "sent",
+      sentVersion: 1,
+      hasUnsentChanges: false,
+      createdAt: iso,
+      updatedAt: iso,
+      sentAt: iso,
+    });
+    batch.set(proposalRef.collection("versions").doc("1"), { ...content, sentAt: iso });
+    await batch.commit();
+
+    queueNotify(adminDb, {
+      key: `signup-${requestId}`,
+      kind: "lead",
+      title: `New sign-up: ${name} for ${pkg.title}`,
+      body: [
+        `Business: ${businessName}`,
+        `Email: ${email}`,
+        `WhatsApp: ${phone}`,
+        notes && `Notes: ${notes.slice(0, 600)}`,
+        "Sent to pay the deposit. Their proposal is in the CMS.",
+      ].filter(Boolean).join("\n"),
+      view: "cms",
+    });
+
+    res.json({ token });
+  } catch (error: any) {
+    console.error("Sign-up error:", error);
+    res.status(500).json({ error: "Failed to sign up." });
   }
 });
 

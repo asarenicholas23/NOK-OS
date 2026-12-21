@@ -26,9 +26,19 @@ export interface ServicePackage {
   desc: string;
   features: string[];
   // "social" services (Stages 1–4) run through a NOK OS brand workspace;
-  // "website" builds are standalone projects with their own page.
-  category?: "social" | "website";
+  // "website" builds are standalone projects with their own page;
+  // "toolkit" packages are the business toolkit's fixed-price sub-packages.
+  category?: "social" | "website" | "toolkit";
+  // How a visitor starts: "signup" packages are the same for every brand, so
+  // visitors sign up and pay the deposit directly; "call" (default) packages
+  // start with a discovery call.
+  start?: "call" | "signup";
+  // Main package a sub-package belongs to, e.g. "Business toolkit".
+  group?: string;
 }
+
+/** Packages a visitor signs up for directly, without a discovery call. */
+export const isDirectSignup = (service: Pick<ServicePackage, "start">) => service.start === "signup";
 
 // Services saved before categories existed have no category; the original
 // Stage 5 build is the website/systems offer.
@@ -59,7 +69,7 @@ export interface DiscoveryRequest {
   // Set when staff cancel the call and free the slot for someone else.
   slotReleased?: boolean;
   phone?: string; // WhatsApp number, for clients added by staff
-  source?: "booking" | "manual"; // unset = booked from the public site
+  source?: "booking" | "manual" | "signup"; // unset = booked from the public site; "signup" = signed up and sent to pay directly
   createdAt: string;
   status: "New" | "Contacted" | "Scheduled" | "Converted" | "Closed";
 }

@@ -39,6 +39,7 @@ export const SERVICE_PACKAGES = [
     tier: "STAGE 1 · FOUNDATION",
     price: { min: 800 },
     period: "One-time",
+    start: "signup",
     desc: "Audience profiles, brand voice, and visual identity — the starting point for every engagement.",
     features: [
       "Audience & competitor profiles",
@@ -54,6 +55,7 @@ export const SERVICE_PACKAGES = [
     tier: "STAGE 2 · SETUP",
     price: { min: 1000 },
     period: "One-time",
+    start: "signup",
     desc: "Get found and get orderable — Google, Instagram/Facebook Shop, and payment integration.",
     features: [
       "Google Business Profile",
@@ -93,6 +95,25 @@ export const SERVICE_PACKAGES = [
     ],
   }),
   pkg({
+    id: "toolkit-automations",
+    category: "toolkit",
+    group: "Business toolkit",
+    title: "Business toolkit: Automations",
+    tier: "BUSINESS TOOLKIT",
+    price: { min: 1750 },
+    period: "One-time",
+    start: "signup",
+    // DRAFT
+    desc: "Five automations that stop customers slipping through the cracks. Built on Google Sheets, email, SMS and Paystack, and yours to keep.",
+    features: [
+      "Every enquiry saved to one sheet, your team alerted and the customer answered",
+      "Common questions answered automatically, with the tricky ones passed to you",
+      "Clients book a free slot and get a confirmation and a reminder",
+      "Invoices sent with a MoMo or card payment link, with reminders until they're paid",
+      "Review requests after each sale, with reminders until the customer leaves one",
+    ],
+  }),
+  pkg({
     id: "custom-infrastructure-build",
     category: "website",
     title: "Website build",
@@ -112,6 +133,14 @@ export const SERVICE_PACKAGES = [
     ],
   }),
 ];
+
+/** Optional monthly care for the business toolkit, billed after setup. */
+export const TOOLKIT_CARE_PLAN = {
+  price: { min: 150 } as GhsPrice,
+  period: "per month",
+  // DRAFT
+  desc: "Optional care plan: fixes, small changes and keeping your automations running.",
+};
 
 /**
  * Old package names → current ones. Leads and proposals saved before the

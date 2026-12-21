@@ -2,6 +2,7 @@ import React from "react";
 import { CalendarCheck, Check, ClipboardList, FileSpreadsheet, Globe, Mail, ShoppingBag } from "lucide-react";
 import { useCms } from "../context/CmsContext";
 import { DEFAULT_DEPOSIT_PERCENT } from "../data/cmsData";
+import { TOOLKIT_CARE_PLAN, formatGhs } from "../content/services";
 import { clientTestimonials, crumbs, flows, servicePageTestimonial, websitesPage as pb } from "../content/siteContent";
 import { SEO } from "./SEO";
 import { buildServiceJsonLd, ogImage } from "../lib/seo";
@@ -65,10 +66,14 @@ const BuildTypes: React.FC = () => (
 
 const Compare: React.FC = () => {
   const c = pb.compare;
-  // Website is the featured option (ink); the business toolkit is the lighter way in.
+  const { services } = useCms();
+  const { openSignup } = useBooking();
+  const toolkit = services.find((s) => s.category === "toolkit");
+  // Website is the featured option (ink); the business toolkit is the lighter
+  // way in, with a fixed price and direct sign-up.
   const cols = [
-    { ...c.website, dark: true },
-    { ...c.toolkit, dark: false },
+    { ...c.website, dark: true, pkg: undefined },
+    { ...c.toolkit, points: [...c.toolkit.points, ...(toolkit?.features ?? [])], dark: false, pkg: toolkit },
   ];
   return (
     <>
@@ -97,7 +102,23 @@ const Compare: React.FC = () => {
                   );
                 })}
               </ul>
+              {col.pkg && (
+                <p className="mt-5">
+                  <span className="font-mono text-2xl text-site-ink">{col.pkg.ghsPrice}</span>
+                  <span className="ml-2 text-[15px] text-site-slate">{col.pkg.period}</span>
+                  <span className="mt-1 block text-[15px] text-site-slate">
+                    {TOOLKIT_CARE_PLAN.desc} <span className="font-mono text-site-ink">{formatGhs(TOOLKIT_CARE_PLAN.price)}</span> {TOOLKIT_CARE_PLAN.period}.
+                  </span>
+                </p>
+              )}
               <p className={`mt-auto pt-6 text-[15px] ${col.dark ? "text-site-paper/75" : "text-site-slate"}`}>{col.bestFor}</p>
+              {col.pkg && (
+                <div className="pt-5">
+                  <PillButton variant="dark" onClick={() => openSignup(col.pkg!.id)}>
+                    {c.toolkit.button}
+                  </PillButton>
+                </div>
+              )}
             </article>
           </Reveal>
         ))}

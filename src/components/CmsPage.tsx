@@ -716,7 +716,9 @@ export const CmsPage: React.FC = () => {
                 }[req.status];
 
                 const callTimeLine = req.slotStart && !req.slotReleased ? `\n\nYour call is booked for *${formatSlotFull(req.slotStart)}*.` : "";
-                const whatsappMsg = req.source === "manual"
+                const whatsappMsg = req.source === "signup"
+                  ? `Hello ${req.name}! Thank you for signing up for *${req.serviceTier}* for ${req.businessName} with N.O.K Social.`
+                  : req.source === "manual"
                   ? `Hello ${req.name}! Great to connect about ${req.businessName} and the *${req.serviceTier}* package with N.O.K Social.`
                   : `Hello ${req.name}! Thank you for booking a Discovery Call for ${req.businessName} with N.O.K Social.${callTimeLine}\n\nRegarding your interest in the *${req.serviceTier}* tier...`;
                 const whatsappUrl = `https://wa.me/${(req.phone || "").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(whatsappMsg)}`;
@@ -734,7 +736,7 @@ export const CmsPage: React.FC = () => {
                           <span className="text-xs font-mono text-[#B08D57] font-semibold">• {req.businessName}</span>
                         </div>
                         <p className="text-xs font-mono text-[#8A8A93] mt-0.5">
-                          {req.source === "manual" ? "Added manually" : "Submitted"}: {req.createdAt}
+                          {req.source === "manual" ? "Added manually" : req.source === "signup" ? "Signed up online" : "Submitted"}: {req.createdAt}
                           {req.phone && <> · {req.phone}</>}
                         </p>
                       </div>
