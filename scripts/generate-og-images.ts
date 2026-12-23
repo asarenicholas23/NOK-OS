@@ -28,7 +28,7 @@ const cards: Record<(typeof OG_PAGES)[number], Card> = {
   about: { tag: "About", title: about.title },
   blog: { tag: "Blog", title: blog.intro.split(". ")[0] + "." },
   resources: { tag: "Free tools", title: freeTools.page.title },
-  ighealthcheck: { tag: "Free tool · in the works", title: igHealthCheck.title },
+  ighealthcheck: { tag: "Free tool", title: igHealthCheck.title },
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

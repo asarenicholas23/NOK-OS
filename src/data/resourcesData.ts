@@ -9,6 +9,8 @@ export interface Resource {
   // Not yet unlockable — card links out (e.g. to a waitlist) instead of
   // showing the lead-capture form.
   comingSoon?: boolean;
+  // Free tool that lives on its own page (fileUrl). Opens directly, no unlock form.
+  page?: boolean;
 }
 
 export const RESOURCES: Resource[] = [
@@ -23,10 +25,10 @@ export const RESOURCES: Resource[] = [
   },
   {
     id: "ig-health-check",
-    title: "Instagram Health Check & Audit Tool",
-    description: "An automated audit of your bio conversion, grid rhythm, and engagement consistency.",
+    title: "Instagram Health Check",
+    description: "Score your profile, posting rhythm and engagement in two minutes, with the fixes that matter most.",
     fileUrl: "/ighealthcheck",
     category: "Marketing Tools",
-    comingSoon: true
+    page: true
   }
 ];

@@ -20,8 +20,8 @@ export const ToolIcon: React.FC<{ id: string; className?: string }> = ({ id, cla
   );
 };
 
-/** Where a tool's link goes: ready tools open their unlock form, others their waitlist. */
-export const toolHref = (r: Resource) => (r.comingSoon ? r.fileUrl : `/resources?unlock=${r.id}`);
+/** Where a tool's link goes: page tools and waitlists open their page, others their unlock form. */
+export const toolHref = (r: Resource) => (r.comingSoon || r.page ? r.fileUrl : `/resources?unlock=${r.id}`);
 
 const linkCls =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-cyanotype";

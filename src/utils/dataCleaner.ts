@@ -254,7 +254,13 @@ export function cleanDayOfWeek(val: any, parsedDateStr: string): string {
 export function cleanAndNormalizeData(
   content: string,
   filename: string,
-  brandId: string
+  brandId: string,
+  /**
+   * keepFullText: also return `fullText` (the untruncated description + caption)
+   * and `durationSec`. Used by the public health check, which reads captions in
+   * the browser; off for NOK OS imports so their saved rows don't change.
+   */
+  options: { keepFullText?: boolean } = {}
 ): RawAnalyticsRow[] {
   let rawObjects: any[] = [];
   const lowerName = filename.toLowerCase();
@@ -428,7 +434,13 @@ export function cleanAndNormalizeData(
       profileVisits,
       follows,
       saveRate: parseFloat(saveRate.toFixed(2)),
-      followConversionRate: parseFloat(followConversionRate.toFixed(2))
+      followConversionRate: parseFloat(followConversionRate.toFixed(2)),
+      ...(options.keepFullText
+        ? {
+            fullText: postDescription && caption && postDescription !== caption ? `${postDescription}\n${caption}` : postDescription || caption,
+            durationSec: toNumeric(r["duration_sec"] || r["duration"] || r["duration_seconds"]),
+          }
+        : {})
     } as RawAnalyticsRow;
   });
 

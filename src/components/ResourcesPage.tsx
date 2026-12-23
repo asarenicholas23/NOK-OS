@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Clock, ExternalLink, Lock, X } from "lucide-react";
+import { ArrowRight, Clock, ExternalLink, Lock, X } from "lucide-react";
 import { ResourceCaptureForm } from "./ResourceCaptureForm";
 import { RESOURCES, type Resource } from "../data/resourcesData";
 import { crumbs, freeTools } from "../content/siteContent";
@@ -58,7 +58,7 @@ export const ResourcesPage: React.FC = () => {
   useEffect(() => {
     const id = params.get("unlock");
     if (!id) return;
-    const r = RESOURCES.find((x) => x.id === id && !x.comingSoon);
+    const r = RESOURCES.find((x) => x.id === id && !x.comingSoon && !x.page);
     if (r) setActiveResource(r);
     params.delete("unlock");
     setParams(params, { replace: true });
@@ -95,7 +95,12 @@ export const ResourcesPage: React.FC = () => {
                   <h2 className="mt-1 text-2xl font-semibold leading-tight text-site-ink">{r.title}</h2>
                   <p className="mt-2 flex-1 text-base leading-normal text-site-slate">{r.description}</p>
                   <div className="mt-6">
-                    {r.comingSoon ? (
+                    {r.page ? (
+                      <PillButton variant="dark" to={r.fileUrl}>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        {t.open}
+                      </PillButton>
+                    ) : r.comingSoon ? (
                       <PillButton variant="soft" to={r.fileUrl} className="bg-site-paper! hover:bg-[#ece6d8]!">
                         <Clock className="h-4 w-4" aria-hidden="true" />
                         {t.waitlist}

@@ -11,6 +11,7 @@ import { proposalTotals, selectedLineItems, DEFAULT_DEPOSIT_PERCENT, DEFAULT_PRO
 import { SERVICE_PACKAGES } from "./src/content/services";
 import { syncProposalToZoho, zohoConfigured } from "./zohoInvoice";
 import { mountMcp } from "./mcp/index";
+import { mountIgReview } from "./server/igReview";
 import { mountNotify, queueNotify, notifyChannels } from "./server/notify";
 import { generateV2Briefs, GenerationError, BRIEF_WRITING_RULES } from "./server/briefGeneration";
 import { loadBrandContext, compactAnalytics, brandBlock, HONESTY_RULES, ContextError, sanitizeInsights } from "./server/aiContext";
@@ -1210,6 +1211,9 @@ mountMcp(app, adminDb);
 mountNotify(app, adminDb, proposalRateLimit);
 const channels = notifyChannels();
 console.log(`[notify] outside channels: telegram ${channels.telegram ? "on" : "off"}, email ${channels.email ? "on" : "off"}`);
+
+// Public AI review for the Instagram health check (rate-limited, see server/igReview.ts).
+mountIgReview(app, ai);
 
 // Vite dev server (local full-stack dev only). In production this server is
 // API-only — the static frontend is deployed separately to Firebase Hosting.

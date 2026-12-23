@@ -891,44 +891,303 @@ export const freeTools = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Instagram health check (waitlist)                                   */
+/* Instagram health check (free tool, /ighealthcheck)                  */
 /* ------------------------------------------------------------------ */
+
+const pct = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })}%`;
+
+/** Shape of a pattern from lib/igHealth.ts (kept here so content doesn't import lib code). */
+type IgPattern = { id: string; metric: string; ratio: number; withCount: number; withoutCount: number; param?: number | string };
+
+/** Who the pattern is about, compared with whom. DRAFT. */
+const PATTERN_SUBJECT: Record<string, (param?: number | string) => [string, string]> = {
+  question: () => ["Posts that ask a question", "posts that don't"],
+  cta: () => ["Posts with a call to action", "posts without one"],
+  save_cta: () => ["Posts that ask people to save them", "posts that don't"],
+  long_caption: (n) => [`Captions over ${n} characters`, "shorter ones"],
+  many_hashtags: () => ["Posts with more than 5 hashtags", "posts with 5 or fewer"],
+  mentions: () => ["Posts that tag other accounts", "posts that don't"],
+  short_reels: (s) => [`Reels of ${s} seconds or less`, "longer reels"],
+  format_saves: (f) => [`Your ${formatName(String(f))}`, "your other posts"],
+};
+
+/** What to do about a pattern. [do more, do less]. DRAFT. */
+const PATTERN_ACTION: Record<string, (param?: number | string) => [string, string]> = {
+  question: () => ["End more captions with a simple question", "Try some captions without a question"],
+  cta: () => ["Tell people what to do next in more captions", "Try softer captions with fewer calls to action"],
+  save_cta: () => ["Ask people to save your most useful posts", "Ask for saves less often"],
+  long_caption: () => ["Write longer captions that tell the full story", "Keep your captions shorter"],
+  many_hashtags: () => ["Test a few more hashtags on your posts", "Use fewer, more specific hashtags"],
+  mentions: () => ["Tag partners, clients and suppliers more often", "Tag fewer accounts"],
+  short_reels: (s) => [`Keep more of your reels to ${s} seconds or less`, "Let your reels run a little longer"],
+  format_saves: (f) => [`Make more ${formatName(String(f))}`, `Make more ${formatName(String(f))}`],
+};
+
+const METRIC_WORDS: Record<string, [string, string]> = {
+  comments: ["the comments", "fewer comments"],
+  engagement: ["the engagement", "less engagement"],
+  saves: ["the saves", "fewer saves"],
+  reach: ["the reach", "less reach"],
+};
+
+/** One sentence describing a pattern, e.g. "Posts that ask a question get 2.3× the comments of posts that don't." */
+export function igPatternSentence(p: IgPattern): string {
+  const [subject, other] = PATTERN_SUBJECT[p.id](p.param);
+  const [more, less] = METRIC_WORDS[p.metric];
+  // Above 5× the exact figure claims more precision than a few posts can give.
+  const times = p.ratio > 5 ? "more than 5×" : `${p.ratio.toLocaleString("en-GB", { maximumFractionDigits: 1 })}×`;
+  if (p.ratio >= 1) return `${subject} get ${times} ${more} of ${other}.`;
+  return `${subject} get ${Math.round((1 - p.ratio) * 100)}% ${less} than ${other}.`;
+}
 
 export const igHealthCheck = {
   seo: {
     // DRAFT
-    title: "Instagram health check | N.O.K Social",
+    title: "Free Instagram health check | N.O.K Social",
     // DRAFT
-    description: "A free tool in the works that checks your Instagram bio, grid and engagement. Join the waitlist to hear when it's ready.",
+    description: "Score your Instagram profile, posting rhythm and engagement in two minutes, and get the fixes that matter most. Free, and your post data never leaves your device.",
   },
   crumb: "Instagram health check",
-  tag: "In the works",
+  tag: "Free tool",
   title: "Instagram health check",
   // DRAFT
-  subtitle: "A free tool that checks your Instagram profile: how well your bio turns visitors into customers, how consistent your grid looks, and how steady your engagement is.",
-  featuresTitle: "What it will check",
-  // DRAFT
-  features: [
-    { title: "Engagement benchmark", desc: "Compares your likes and comments with similar accounts in your industry." },
-    { title: "Bio and link check", desc: "Checks how clearly your bio tells people what to do next, and how easy your link is to use." },
-    { title: "Grid consistency score", desc: "Looks at colour, type and visual flow across your grid." },
-  ],
-  form: {
-    // DRAFT
-    title: "Get early access",
-    // DRAFT
-    body: "Join the waitlist and we'll email you when it opens, with a free audit report for your account.",
+  subtitle: "Answer eight quick questions about your profile, add your post data, and find out what your best posts have in common, with the fixes that will make the biggest difference.",
+
+  profile: {
+    step: "Step 1",
+    title: "Your profile",
+    body: "Open your Instagram profile next to this page and answer honestly. It takes about a minute.",
     handle: "Instagram handle",
     handlePlaceholder: "@yourbrand",
+    answers: { yes: "Yes", partly: "Partly", no: "No" },
+    // DRAFT. Order and ids match PROFILE_QUESTIONS in lib/igHealth.ts.
+    questions: {
+      bio_what: { q: "Does your bio say what you do and who it's for?", hint: "Someone new should get it in three seconds." },
+      bio_cta: { q: "Does your bio tell people what to do next?", hint: "For example \"Book below\" or \"DM us PRICE\"." },
+      link: { q: "Does your bio link go straight to a page where people can buy, book or contact you?", hint: "Not just your homepage, and not a broken link." },
+      name_keyword: { q: "Does your name field include a word people would search for?", hint: "Like \"Ama | Kumasi bridal makeup\". Instagram search reads this field." },
+      photo: { q: "Is your profile photo clear at a small size?", hint: "A simple logo or a clear face, not a busy flyer." },
+      highlights: { q: "Do your highlights answer common questions?", hint: "Prices, how to order, delivery, reviews." },
+      pinned: { q: "Do your pinned posts introduce you to new visitors?", hint: "Who you are, what you sell, proof it works." },
+      pro_account: { q: "Is it a business or creator account with contact buttons?", hint: "You need one to see Insights and export your data." },
+    },
+    frequency: {
+      q: "How often do you post, roughly?",
+      hint: "We only use this if you don't add your post data.",
+      options: { "3plus": "3 or more a week", "1to2": "1–2 a week", monthly: "A few a month", rarely: "Rarely" },
+    },
+  },
+
+  upload: {
+    step: "Step 2 · optional, recommended",
+    title: "Your post data",
+    // DRAFT
+    body: "Add your post export and we'll score your posting rhythm, engagement and saves, and compare your posts with each other to find what your best ones have in common. Without it, you only get the profile part.",
+    howTitle: "How to get the file (on a computer)",
+    // DRAFT. Check the labels against Meta Business Suite before launch.
+    how: [
+      "Go to business.facebook.com and open Insights, then Content.",
+      "Pick your Instagram account and set the dates to the last 90 days.",
+      "Click Export data and download the CSV.",
+    ],
+    privacy: "Your file is read in your browser and never uploaded. We only keep your scores if you ask for the full report.",
+    choose: "Choose CSV or Excel file",
+    replace: "Use a different file",
+    remove: "Remove",
+    reading: "Reading your file…",
+    loaded: (posts: number, from: string | null, to: string | null) =>
+      `${posts} Instagram post${posts === 1 ? "" : "s"} found${from && to ? `, ${from} to ${to}` : ""}.`,
+    noInstagram: "We couldn't find any Instagram posts in that file. Check that you exported Instagram, not Facebook.",
+    error: "We couldn't read that file. Export it again as CSV and try once more.",
+  },
+
+  review: {
+    step: "Step 3 · optional",
+    title: "Your bio, link and grid",
+    // DRAFT
+    body: "Paste your bio and link, and add a screenshot of your grid. Our AI reviews them and writes three better bios for you to choose from.",
+    name: "Name field",
+    namePlaceholder: "The bold name at the top of your profile",
+    bio: "Bio",
+    bioPlaceholder: "Paste your bio exactly as it is",
+    bioCount: (n: number) => `${n}/150`,
+    link: "Bio link",
+    linkPlaceholder: "yourlink.com or wa.me/233…",
+    niche: "What you sell, and to whom",
+    nichePlaceholder: "e.g. Custom cakes for weddings and birthdays in Kumasi",
+    nicheHint: "Optional. Helps us write bios that fit. We won't add anything you don't tell us.",
+    grid: "Grid screenshot",
+    gridHint: "Optional. Screenshot your profile on your phone so the first 9–12 posts show.",
+    gridChoose: "Choose screenshot",
+    gridReplace: "Use a different screenshot",
+    gridRemove: "Remove",
+    gridError: "We couldn't read that image. Try a PNG or JPG screenshot.",
+    privacy: "Your bio, link and screenshot are sent to Google's Gemini AI to review. We don't store them.",
+  },
+
+  aiReview: {
+    // DRAFT
+    title: "AI review of your bio, link and grid",
+    loading: "Reviewing your bio, link and grid. This can take up to a minute…",
+    outOf10: "/10",
+    parts: { bio: "Bio", link: "Bio link", grid: "Grid" },
+    strengths: "Working well",
+    problems: "To fix",
+    rewritesTitle: "Bios written for you",
+    rewritesNote: "Anything in [brackets] is for you to fill in. Check every detail is true before you use one.",
+    copy: "Copy",
+    copied: "Copied",
+    nameSuggestion: (name: string) => `Try this in your name field: ${name}`,
+    linkFacts: {
+      loaded: (ms: number) => `Loaded in ${(ms / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 })}s`,
+      redirects: (n: number) => `${n} redirect${n === 1 ? "" : "s"}`,
+      noHttps: "Not secure (no https)",
+      noMobile: "Not set up for phones",
+      kind: (k: string) => `Goes to a ${k}`,
+      actions: (a: string[]) => `People can: ${a.join(", ")}`,
+      noActions: "No clear way to buy, book or contact you found",
+    },
+    linkProblems: {
+      not_web: "That isn't a public web address.",
+      not_found: "That web address doesn't exist. Check the spelling.",
+      timeout: "The page took more than 7 seconds to load.",
+      error: "We couldn't open that page.",
+      http_error: "The page shows an error instead of loading.",
+      wa_number: "Your WhatsApp link won't open a chat. Write the number with the country code and no leading 0, e.g. wa.me/233241234567.",
+    } as Record<string, string>,
+    teaser: "Two more bios, and full feedback on your link and grid, are in your full report.",
+    errors: {
+      too_many_requests: "You've run a few reviews in the last hour. Try again later.",
+      daily_limit: "Our AI reviewer is very busy today. Your score above is complete; try the AI review again tomorrow.",
+      ai_unavailable: "The AI review isn't available right now. Your score above is complete.",
+      bio_too_long: "Your bio is longer than Instagram allows (150 characters).",
+      default: "The AI review didn't work this time. Your score above is complete. Try again in a minute.",
+    } as Record<string, string>,
+    retry: "Try the AI review again",
+  },
+
+  submit: "See my score",
+  needAnswers: (left: number) => `Answer ${left} more question${left === 1 ? "" : "s"} to see your score.`,
+
+  results: {
+    title: (handle: string) => (handle ? `@${handle}'s Instagram health` : "Your Instagram health"),
+    outOf: "out of 100",
+    labels: { strong: "Strong", good: "Good", work: "Needs work", weak: "Weak" },
+    areas: {
+      profile: { title: "Profile", desc: "How quickly a visitor understands you and knows what to do." },
+      consistency: { title: "Consistency", desc: "How steadily you post." },
+      engagement: { title: "Engagement", desc: "Likes, comments, shares and saves per person reached." },
+      shareability: { title: "Saves and shares", desc: "How often people keep or pass on your posts." },
+    },
+    basis: { answers: "From your answers", data: "From your posts", "self-reported": "From what you told us", none: "Add your post data to score this" },
+    fixesTitle: "Your top fixes",
+    restart: "Start again",
+    bandsNote: "Engagement and save bands are a rough guide for small and mid-size business accounts, not an industry benchmark.",
+  },
+
+  // DRAFT. One entry per fix id in lib/igHealth.ts.
+  fixes: {
+    "profile.bio_what": () => ({ title: "Say what you do in the first line of your bio", body: "Write what you do, who it's for and where, in plain words. For example: \"Custom cakes for Accra weddings and birthdays\"." }),
+    "profile.bio_cta": () => ({ title: "Give one clear next step in your bio", body: "End your bio with a single action, like \"Order via the link below\" or \"DM us CAKE for prices\". One action works better than three." }),
+    "profile.link": () => ({ title: "Make your bio link go where people buy", body: "Point it at your booking page, order form, WhatsApp chat or product list, and test it on your phone." }),
+    "profile.name_keyword": () => ({ title: "Add a search word to your name field", body: "Instagram search reads your name field. Add what you do, for example \"Kofi | Barber in Kumasi\"." }),
+    "profile.photo": () => ({ title: "Use a profile photo that reads at a small size", body: "A simple logo mark or a clear, well-lit face. Text and busy flyers turn into a blur in feeds and comments." }),
+    "profile.highlights": () => ({ title: "Turn highlights into your FAQ", body: "Make 3–5 highlights that answer what people always ask: prices, how to order, delivery, results and reviews." }),
+    "profile.pinned": () => ({ title: "Pin three posts that introduce you", body: "One on who you are, one on what you sell, and one with proof, like a review or a before-and-after." }),
+    "profile.pro_account": () => ({ title: "Switch to a business or creator account", body: "It's free. It adds contact buttons and unlocks Insights, so you can see what's working and run the full check." }),
+    "consistency.frequency": (perWeek: number | null) => ({
+      title: "Post more steadily",
+      body: perWeek != null
+        ? `You posted about ${perWeek.toLocaleString("en-GB")} time${perWeek === 1 ? "" : "s"} a week. Aim for at least 3, on fixed days, and batch them so a busy week doesn't stop you.`
+        : "Aim for at least 3 posts a week on fixed days. Plan and make them in one sitting so a busy week doesn't stop you.",
+    }),
+    "consistency.gap": (days: number) => ({ title: "Avoid long silences", body: `Your longest break between posts was ${days} days. Keep a few evergreen posts ready for weeks when you can't create.` }),
+    "engagement.low": (rate: number) => ({ title: "Give people a reason to respond", body: `About ${pct(rate)} of the people you reach engage with a typical post. Open with a hook in the first line, and end captions with one simple question.` }),
+    "shareability.low": (rate: number) => ({ title: "Make posts worth saving", body: `Saves and shares are ${pct(rate)} of reach. Checklists, price guides, how-tos and before-and-afters get saved. Try one carousel like that each week.` }),
+    "content.format": (best: string, other: string, times: number) => ({ title: `Post more ${formatName(best)}`, body: `Your ${formatName(best)} get ${times.toLocaleString("en-GB")}× the engagement of your other posts, but they're less than half of what you post. Make some of your next posts ${formatName(best)} instead of ${formatName(other)}.` }),
+    "content.trend": (change: number) => ({ title: "Find out why engagement dropped", body: `Engagement on your recent posts is ${Math.abs(change)}% lower than earlier in the period. Compare your last few posts with your top posts below: topic, hook and format.` }),
+    "data.upload": () => ({ title: "Add your post data for the full picture", body: "Your score only covers your profile. Export your posts from Meta Business Suite (steps above) to score your rhythm, engagement and saves, and to see what works in your posts." }),
+    "pattern.more": (p: IgPattern) => ({
+      title: PATTERN_ACTION[p.id](p.param)[0],
+      body: `${igPatternSentence(p)} Only ${p.withCount} of your ${p.withCount + p.withoutCount} posts do this so far.`,
+    }),
+    "pattern.less": (p: IgPattern) => ({
+      title: PATTERN_ACTION[p.id](p.param)[1],
+      body: `${igPatternSentence(p)} ${p.withCount} of your ${p.withCount + p.withoutCount} posts do this. Try the opposite on your next few and compare.`,
+    }),
+  },
+
+  patterns: {
+    // DRAFT
+    title: "What works in your posts",
+    intro: "We compared your posts with each other: captions, calls to action, hashtags, tags, reel length and format. Instagram doesn't show you this.",
+    basedOn: (withCount: number, withoutCount: number) => `Based on ${withCount} posts vs ${withoutCount}.`,
+    teaser: (more: number) => `We found ${more} more pattern${more === 1 ? "" : "s"} in your posts. They're in your full report.`,
+    none: "No clear patterns yet: your posts do about as well whatever the caption style. Export a longer period (90 days or more) to give us more to compare.",
+    tooFew: "We need at least 8 posts with reach to compare them. Export a longer period (90 days or more).",
+    upload: "Add your post data above and we'll show what your best posts have in common.",
+    hedge: "These come from your own posts, so a few dozen posts can still be chance. Treat them as things to test, not rules.",
+  },
+
+  gate: {
+    // DRAFT
+    title: "Get your full report",
+    body: "See every fix, every pattern we found in your posts, all three bios we wrote for you, feedback on your link and grid, and your best posts. Free, no spam.",
     email: "Email address",
     emailPlaceholder: "you@brand.com",
-    submit: "Notify me at launch",
-    submitting: "Joining…",
-    error: "Something went wrong joining the waitlist. Please try again.",
-    doneTitle: "You're on the list",
-    done: (email: string, handle: string) => `We'll email ${email} when the health check opens for @${handle}.`,
+    submit: "Show my full report",
+    submitting: "Opening…",
+    error: "Something went wrong. Please try again.",
+    consent: "We'll keep your email, handle and scores so we can follow up. Your post file stays on your device.",
+  },
+
+  report: {
+    title: "Your full report",
+    allFixes: "All fixes, most important first",
+    noFixes: "Nothing urgent. Keep doing what you're doing.",
+    numbersTitle: "Your numbers",
+    numbers: {
+      posts: "Posts analysed",
+      perWeek: "Posts a week",
+      gap: "Longest break",
+      reach: "Typical reach",
+      engagement: "Typical engagement rate",
+      saveShare: "Typical save + share rate",
+      days: (n: number) => `${n} days`,
+    },
+    formatsTitle: "By format",
+    formatCols: { format: "Format", posts: "Posts", reach: "Typical reach", rate: "Engagement rate" },
+    daysTitle: "Best days to post",
+    daysNote: "By typical reach. Days with fewer than 2 posts are left out.",
+    topTitle: "Your best posts",
+    topNote: "By engagement rate. Posts with unusually low reach are left out.",
+    notes: {
+      few_posts: "Fewer than 5 posts had reach figures, so engagement isn't scored. Export a longer period.",
+      no_dates: "The file had no post dates, so consistency uses what you told us.",
+      no_reach: "The file had no reach column, so rates use views instead.",
+      short_period: "Your posts cover less than two weeks, so consistency uses what you told us. Export 90 days.",
+    },
+    print: "Save as PDF",
+    pdfHint: "Opens your browser's print window. Choose \"Save as PDF\".",
+  },
+
+  cta: {
+    // DRAFT
+    title: "Want us to fix it with you?",
+    body: "Book a free discovery call and we'll go through your report together.",
+    button: "Book a free call",
   },
 };
+
+/** Plural, lower-case name for a cleaned post type ("Video" → "reels"). */
+function formatName(format: string): string {
+  const f = format.toLowerCase();
+  if (f === "video") return "reels";
+  if (f === "carousel") return "carousels";
+  if (f === "image") return "single images";
+  return `${f} posts`;
+}
+export { formatName as igFormatName };
 
 /* ------------------------------------------------------------------ */
 /* Testimonials                                                        */
