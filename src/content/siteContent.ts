@@ -482,7 +482,7 @@ export const marketingPage = {
         },
         {
           question: "Is ad spend included in an ad campaign?",
-          answer: "No. Ad spend is paid separately, straight to the platform. Our fee is 10% of your ad spend, with no setup fee.",
+          answer: "No. Ad spend is paid separately, straight to the platform. Campaigns start from GH₵ 1,000, depending on the work involved.",
         },
         {
           question: "How do I get started?",
