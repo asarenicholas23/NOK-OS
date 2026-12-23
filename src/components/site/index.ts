@@ -23,3 +23,4 @@ export { PageHero } from "./PageHero";
 export { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 export { FreeToolsStrip, FreeToolCard, ToolIcon, toolHref } from "./FreeTools";
 export { JsonLd } from "./JsonLd";
+export { RecommendedReading, pickReading, type ReadingList } from "./RecommendedReading";

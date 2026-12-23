@@ -3,7 +3,7 @@ import { CalendarCheck, Check, ClipboardList, FileSpreadsheet, Globe, Mail, Shop
 import { useCms } from "../context/CmsContext";
 import { DEFAULT_DEPOSIT_PERCENT } from "../data/cmsData";
 import { TOOLKIT_CARE_PLAN, formatGhs } from "../content/services";
-import { clientTestimonials, crumbs, flows, servicePageTestimonial, websitesPage as pb } from "../content/siteContent";
+import { clientTestimonials, crumbs, flows, recommendedReading, servicePageTestimonial, websitesPage as pb } from "../content/siteContent";
 import { SEO } from "./SEO";
 import { buildServiceJsonLd, ogImage } from "../lib/seo";
 import {
@@ -17,6 +17,7 @@ import {
   Lead,
   PageHero,
   PillButton,
+  RecommendedReading,
   Reveal,
   ScrollFillText,
   Section,
@@ -240,6 +241,8 @@ const WebsitesContent: React.FC = () => {
           />
         </Container>
       </section>
+
+      <RecommendedReading list={recommendedReading.websites} placement="websites" />
 
       <section aria-labelledby="pb-faq-title" className="mt-16 sm:mt-20">
         <Container className="max-w-[860px]">

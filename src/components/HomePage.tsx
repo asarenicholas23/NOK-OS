@@ -2,7 +2,7 @@ import React from "react";
 import { ArrowUpRight, Check, MessageCircle, TrendingUp } from "lucide-react";
 import { useCms } from "../context/CmsContext";
 import { DEFAULT_DEPOSIT_PERCENT } from "../data/cmsData";
-import { about, contact, home } from "../content/siteContent";
+import { about, contact, home, recommendedReading } from "../content/siteContent";
 import { buildBusinessJsonLd, ogImage } from "../lib/seo";
 import { SEO } from "./SEO";
 import {
@@ -18,6 +18,7 @@ import {
   ImageSlot,
   Lead,
   PhoneFrame,
+  RecommendedReading,
   PillButton,
   Reveal,
   ScrollFillText,
@@ -231,6 +232,8 @@ const HomeContent: React.FC = () => {
           <StepPanel steps={home.howWeWork.steps(DEFAULT_DEPOSIT_PERCENT)} stepLabel={home.howWeWork.stepLabel} />
         </Container>
       </section>
+
+      <RecommendedReading list={recommendedReading.home} placement="home" />
 
       <Container className="mt-16 sm:mt-20">
         <FreeToolCard />

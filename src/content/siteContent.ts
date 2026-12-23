@@ -748,6 +748,30 @@ export const about = {
 /* Blog                                                                */
 /* ------------------------------------------------------------------ */
 
+/** "Recommended reading" on high-traffic pages. Swap slugs to change the picks. DRAFT wording. */
+export const recommendedReading = {
+  home: {
+    title: "Recommended reading",
+    intro: "Short, practical reads on getting more from your marketing and your website.",
+    slugs: [
+      "how-running-campaigns-shows-you-which-marketing-activity-actually-makes-money",
+      "why-your-marketing-isn-t-generating-revenue-and-your-sales-team-is-paying-for-it",
+      "5-reasons-your-business-needs-a-website-even-if-you-sell-on-whatsapp",
+    ],
+    fallbackCategory: "Campaigns",
+  },
+  websites: {
+    title: "Before you build: worth reading",
+    intro: "What a website should do for your business, and what goes wrong without one.",
+    slugs: [
+      "5-reasons-your-business-needs-a-website-even-if-you-sell-on-whatsapp",
+      "someone-could-be-pretending-to-be-your-business-right-now",
+      "where-your-leads-go-when-nobody-s-tracking-them",
+    ],
+    fallbackCategory: "Websites",
+  },
+} satisfies Record<string, import("../components/site/RecommendedReading").ReadingList>;
+
 export const blog = {
   seo: {
     // DRAFT
