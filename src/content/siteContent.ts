@@ -482,7 +482,7 @@ export const marketingPage = {
         },
         {
           question: "Is ad spend included in an ad campaign?",
-          answer: "No. Ad spend is paid separately, straight to the platform. Ads management is 15–20% of spend, or GH₵ 300–500 a month.",
+          answer: "No. Ad spend is paid separately, straight to the platform. Each campaign is GH₵ 1,000, plus 10% of your ad spend for managing the ads.",
         },
         {
           question: "How do I get started?",

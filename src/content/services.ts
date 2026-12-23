@@ -86,12 +86,12 @@ export const SERVICE_PACKAGES = [
     title: "Ad campaign",
     tier: "STAGE 4 · CAMPAIGNS",
     price: { min: 1000 },
-    period: "per campaign (ads spend billed separately)",
+    period: "per campaign + 10% of ad spend",
     desc: "Focused awareness pushes, backed by data.",
     features: [
       "Analytics-led campaign strategy",
       "Meta ads plan",
-      "Ads management: 15–20% of spend or GH₵ 300–500/mo",
+      "Ads management: 10% of ad spend",
     ],
   }),
   pkg({
