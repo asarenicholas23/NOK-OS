@@ -8,15 +8,17 @@
  */
 import type { ServicePackage } from "../data/cmsData";
 
-/** A price in Ghana cedis. `max` makes a range; `plus` means "from". */
+/** A price in Ghana cedis. `max` makes a range; `plus` means "from"; `label` replaces the figure (e.g. a percentage fee). */
 export interface GhsPrice {
   min: number;
   max?: number;
   plus?: boolean;
+  label?: string;
 }
 
 /** "GH₵ 1,200–3,600", "GH₵ 3,500+", "GH₵ 400". */
-export const formatGhs = ({ min, max, plus }: GhsPrice) => {
+export const formatGhs = ({ min, max, plus, label }: GhsPrice) => {
+  if (label) return label;
   const n = (v: number) => v.toLocaleString("en-US");
   if (max !== undefined) return `GH₵ ${n(min)}–${n(max)}`;
   return `GH₵ ${n(min)}${plus ? "+" : ""}`;
@@ -85,13 +87,13 @@ export const SERVICE_PACKAGES = [
     category: "social",
     title: "Ad campaign",
     tier: "STAGE 4 · CAMPAIGNS",
-    price: { min: 1000 },
-    period: "per campaign + 10% of ad spend",
+    price: { min: 0, label: "10% of ad spend" },
+    period: "per campaign",
     desc: "Focused awareness pushes, backed by data.",
     features: [
       "Analytics-led campaign strategy",
       "Meta ads plan",
-      "Ads management: 10% of ad spend",
+      "Ads management: 10% of ad spend, no setup fee",
     ],
   }),
   pkg({
