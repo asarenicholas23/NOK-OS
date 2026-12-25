@@ -13,6 +13,26 @@
         if (m) m.setAttribute("content", "#F5F1E8");
       })();
     </script>
+    <script>
+      // Google Tag Manager (GTM-T57M6B44) and the Metricool tracker, for the public website only: not NOK OS
+      // (/os), client proposal/review pages, or the build's prerender bot.
+      (function () {
+        if (/^\/(os|proposal|review|approve)(\/|$)/.test(location.pathname) || window.__PRERENDER__) return;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function () { dataLayer.push(arguments); };
+        gtag("js", new Date());
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtm.js?id=GTM-T57M6B44";
+        document.head.appendChild(s);
+        // Metricool web tracker
+        var mc = document.createElement("script");
+        mc.async = true;
+        mc.src = "https://tracker.metricool.com/resources/be.js";
+        mc.onload = function () { if (window.beTracker) beTracker.t({ hash: "32943142a312ff2c018af90a2f8dafa1" }); };
+        document.head.appendChild(mc);
+      })();
+    </script>
     <!-- Baloo 2 is self-hosted and preloaded so it's ready before the page
          renders; a late font swap was moving content (layout shift). -->
     <link rel="preload" href="/fonts/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin>
